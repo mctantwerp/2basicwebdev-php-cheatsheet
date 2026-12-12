@@ -9,9 +9,23 @@ Spotted a mistake? Nice addition? Open a PR!
 $myFirstVariable = "Test"; //string
 $mySecondVariable = 1; //int
 $myThirdVariable = 1.1; //float
-$myFirstArray = ["Alessandro","Bram","Sam"]; //array 
-$myFirstArray = array("Alessandro","Bram","Sam"); //array
+$myFirstArray = ["Alessandro","Bram","Sam"]; //array
+$myFirstArray = array("Alessandro","Bram","Sam"); //array, the old syntax
 $isWrong = true; //boolean
+$nothing = null; //null
+```
+
+### Associative arrays
+
+```php
+$act = [
+    "name" => "Lila Storm",
+    "stage" => "Tent",
+];
+echo $act["name"];
+//=> Lila Storm
+
+$act["time"] = "19:30"; //add a key
 ```
 
 ## Conditionals
@@ -63,6 +77,33 @@ switch ($x){
 }
 ```
 
+### Match
+
+Since PHP 8. Returns a value, compares strictly (`===`) and needs no `break`. Use it instead of most switches.
+
+```php
+$stage = "Tent";
+$color = match ($stage) {
+    "Main stage" => "red",
+    "Tent" => "blue",
+    "Forest", "Meadow" => "green",
+    default => "grey",
+};
+echo $color;
+//=> blue
+```
+
+### Ternary and null coalescing
+
+```php
+$isHeadliner = true;
+echo $isHeadliner ? "Headliner" : "Act";
+//=> Headliner
+
+$name = $_GET["name"] ?? "stranger"; //the value, or "stranger" when it does not exist or is null
+$settings["theme"] ??= "light"; //only sets it when it does not exist or is null
+```
+
 ## Loops
 
 ```php
@@ -112,11 +153,21 @@ $x = 1;
 $y = 2;
 echo addNumbers($x,$y);
 
-function addNumbers($firstParam,$secondParam){
+function addNumbers(int $firstParam, int $secondParam): int {
     return $firstParam + $secondParam;
 }
 
 //=> 3
+```
+
+### Default values
+
+```php
+function greet(string $name = "stranger"): string {
+    return "Hello $name";
+}
+echo greet();
+//=> Hello stranger
 ```
 
 ### Recursive
@@ -148,6 +199,39 @@ var_dump(["Alessandro","Sam"]);
 //In the browser this ends up on one line. Wrap it in <pre> to keep the line breaks.
 ```
 
+## PHP in HTML
+
+```php
+<?php
+$acts = ["De Nachtploeg", "Lila Storm"];
+?>
+<ul>
+    <?php foreach ($acts as $act): ?>
+        <li><?= htmlspecialchars($act) ?></li>
+    <?php endforeach; ?>
+</ul>
+
+<?php if ($acts === []): ?>
+    <p>No acts yet</p>
+<?php endif; ?>
+```
+
+`<?=` is short for `<?php echo`. Escape everything you show that does not literally sit in your HTML: user input, data from the database, cookies. `htmlspecialchars` turns `<` and `>` into text, so nobody can put a script on your page (XSS). Typing it a hundred times? Make your own helper, like Laravel does:
+
+```php
+function e(string $value): string {
+    return htmlspecialchars($value);
+}
+```
+
+## Include and require
+
+```php
+require 'partials/header.php'; //stops with a fatal error when the file is missing
+include 'partials/banner.php'; //only gives a warning
+require_once 'functions.php'; //loads it only once, handy for functions
+```
+
 ## HTTP Methods
 
 ### GET
@@ -156,6 +240,8 @@ var_dump(["Alessandro","Sam"]);
 //url: https://alessandroaussems.be?name=Alessandro&age=23
 echo $_GET["name"] . " " . $_GET["age"];
 //=> Alessandro 23
+
+$name = $_GET["name"] ?? ""; //no warning when the parameter is missing
 ```
 
 ### POST
@@ -173,7 +259,21 @@ echo $_POST["first_name"] . " " . $_POST["age"];
 //=> Alessandro 23
 ```
 
+### Post/Redirect/Get
+
+After a successful POST, always redirect. Otherwise a refresh sends the form again.
+
+```php
+if ($_SERVER["REQUEST_METHOD"] === "POST") {
+    //validate and save ...
+    header("Location: thanks.php");
+    exit;
+}
+```
+
 ## Session
+
+`session_start()` goes at the top of every script that uses the session, before any output.
 
 ```php
 session_start();
@@ -184,16 +284,27 @@ $_SESSION["first_name"] = "Alessandro";
 session_start();
 echo $_SESSION["first_name"];
 //=> Alessandro
+
+unset($_SESSION["first_name"]); //remove one value
+session_destroy(); //stop the whole session
 ```
 
 ## Cookie
+
+Like `session_start()`, `setcookie()` goes before any output. The cookie is only in `$_COOKIE` from the next request on.
+
 ```php
-setcookie("first_name","Alessandro",time() + 3600); //Expires after 1h
+setcookie("theme", "dark", [
+    "expires" => time() + 60 * 60 * 24 * 30, //30 days
+    "path" => "/",
+    "httponly" => true, //JavaScript cannot read it
+    "secure" => true, //only over https
+    "samesite" => "Lax",
+]);
 ```
 
 ```php
-echo $_COOKIE["first_name"];
-//=> Alessandro
+$theme = $_COOKIE["theme"] ?? "light"; //the visitor can change it, so never trust it blindly
 ```
 
 ## Database connection (PDO)
