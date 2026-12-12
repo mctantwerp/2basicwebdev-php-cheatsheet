@@ -308,31 +308,64 @@ $theme = $_COOKIE["theme"] ?? "light"; //the visitor can change it, so never tru
 ```
 
 ## Database connection (PDO)
+
+Use `127.0.0.1`, not `localhost`: with `localhost` PHP looks for a socket and you get `[2002] No such file or directory`. Since PHP 8, PDO throws a `PDOException` when something goes wrong, so catch that one.
+
 ```php
-$connection = new PDO(
-    'mysql:host=127.0.0.1;dbname=your_database_name',
-    'username',
-    'password'
-);
+try {
+    $pdo = new PDO('mysql:host=127.0.0.1;dbname=festival;charset=utf8mb4', 'root', '', [
+        PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC, //rows as ['name' => ...] only
+    ]);
+} catch (PDOException $exception) {
+    exit('No database: ' . $exception->getMessage());
+}
+```
+
+## Query without input
+
+Only when nothing in the SQL comes from the user.
+
+```php
+$acts = $pdo->query('SELECT name, stage FROM acts ORDER BY starts_at')->fetchAll();
+
+foreach ($acts as $act) {
+    echo htmlspecialchars($act['name']) . ' (' . htmlspecialchars($act['stage']) . ')';
+}
 ```
 
 ## Prepared statements
+
+As soon as a value comes from `$_GET`, `$_POST`, a cookie or anything else the user controls: a placeholder in the SQL, the value in `execute()`. Never glue it into the string, that is SQL injection.
+
 ```php
-$insertStatement = $connection->prepare('INSERT INTO students (first_name, last_name, note) VALUES (:firstName,:lastName,:note)');
-$insertStatement->bindParam('firstName', $_POST['first_name']);
-$insertStatement->bindParam('lastName', $_POST['last_name']);
-$insertStatement->bindParam('note', $_POST['note']);
+$statement = $pdo->prepare('SELECT * FROM acts WHERE stage = :stage');
+$statement->execute(['stage' => $_GET['stage'] ?? 'Main stage']);
+$acts = $statement->fetchAll();
 ```
 
-## Try/Catch
+One row:
+
 ```php
-try {
-    $connection = new PDO(
-        'mysql:host=127.0.0.1;dbname=your_database_name',
-        'username',
-        'password'
-    );
-} catch(\Exception $exception) {
-    echo $exception->getMessage();
+$statement = $pdo->prepare('SELECT * FROM acts WHERE id = :id');
+$statement->execute(['id' => $_GET['id'] ?? 0]);
+$act = $statement->fetch(); //false when there is no such row
+
+if ($act === false) {
+    http_response_code(404);
+    exit('This act does not exist');
 }
 ```
+
+Insert:
+
+```php
+$statement = $pdo->prepare('INSERT INTO acts (name, stage, starts_at) VALUES (:name, :stage, :starts_at)');
+$statement->execute([
+    'name' => $_POST['name'],
+    'stage' => $_POST['stage'],
+    'starts_at' => $_POST['starts_at'],
+]);
+$id = $pdo->lastInsertId();
+```
+
+Save what the user typed as it is, and escape it with `htmlspecialchars` when you show it. A prepared statement protects your SQL, not your HTML.
