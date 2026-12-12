@@ -19,23 +19,23 @@ $isWrong = true; //boolean
 ### If/Else If/Else
 
 ```php
-//If loop
+//If
 if($isWrong) {
     echo "This is wrong";
 }
 
-//If/else loop
+//If/else
 if(!$isWrong) {
     echo "This is not wrong";
 }else{
     echo "This is wrong";
 }
 
-//If/Else If/Else loop
+//If/elseif/else
 $x = "M";
 if($x === "Z"){
     echo "x is the last letter of the alphabet";
-}else if($x === "A"){
+}elseif($x === "A"){
     echo "x is the first letter of the alphabet";
 }else{
     echo "x is not the first and not the last letter of the alphabet";
@@ -92,6 +92,7 @@ while($i < count($teachers)){
 //=> 0 Alessandro
 //=> 1 Sam
 
+//Do/while: the body always runs once, the check comes after
 $i = 0;
 $teachers = ["Alessandro","Sam"];
 do {
@@ -100,7 +101,6 @@ do {
 } while($i < count($teachers));
 //=> 0 Alessandro
 //=> 1 Sam
-//=> 2 null
 ```
 
 ## Functions
@@ -123,11 +123,11 @@ function addNumbers($firstParam,$secondParam){
 
 ```php
 $x = 0;
-echo addTen($x);
+addTen($x);
 
 function addTen($param){
     $param = $param + 10;
-    echo $param;
+    echo "$param ";
     if($param < 100){
         addTen($param); //Calls itself
     }
@@ -139,7 +139,13 @@ function addTen($param){
 
 ```php
 var_dump(["Alessandro","Sam"]);
-//=> array(2) { [0]=> string(10) "Alessandro" [1]=> string(3) "Sam" }
+//=> array(2) {
+//=>   [0]=>
+//=>   string(10) "Alessandro"
+//=>   [1]=>
+//=>   string(3) "Sam"
+//=> }
+//In the browser this ends up on one line. Wrap it in <pre> to keep the line breaks.
 ```
 
 ## HTTP Methods
@@ -148,23 +154,22 @@ var_dump(["Alessandro","Sam"]);
 
 ```php
 //url: https://alessandroaussems.be?name=Alessandro&age=23
-echo $_GET["name"];
-echo $_GET["age"];
+echo $_GET["name"] . " " . $_GET["age"];
 //=> Alessandro 23
 ```
 
 ### POST
 
 ```html
-<form method="POST">
+<form action="index.php" method="post">
     <input type="text" name="first_name" value="Alessandro">
     <input type="text" name="age" value="23">
+    <button>Send</button>
 </form>
 ```
 
 ```php
-echo $_POST["first_name"];
-echo $_POST["age"];
+echo $_POST["first_name"] . " " . $_POST["age"];
 //=> Alessandro 23
 ```
 
